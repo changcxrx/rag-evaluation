@@ -1,0 +1,11 @@
+fastapi==0.115.6
+uvicorn==0.34.0
+pydantic-settings==2.7.1
+peewee==3.17.8
+PyMySQL==1.1.1
+cryptography==44.0.0
+redis==5.2.1
+boto3==1.35.90
+argon2-cffi==25.1.0
+PyJWT==2.10.1
+python-multipart==0.0.20
