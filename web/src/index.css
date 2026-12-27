@@ -1,0 +1,155 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #162238;
+  background: #f5f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: #f5f7fb;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+::selection {
+  background: #e2eaff;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-line
+      bg-surface px-3 text-[13px] font-medium text-ink transition-colors
+      hover:border-[#afb8c1] hover:bg-[#f3f4f6] disabled:cursor-not-allowed
+      disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-accent bg-accent text-white shadow-sm hover:border-[#244cd2] hover:bg-[#244cd2];
+  }
+  .btn-danger {
+    @apply border-danger bg-danger text-white hover:border-[#a40e17] hover:bg-[#a40e17];
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent hover:bg-[#eaeef2];
+  }
+  .btn-sm {
+    @apply h-7 px-2 text-xs;
+  }
+  .input {
+    @apply h-9 w-full rounded-lg border border-line bg-surface px-3 text-[13px]
+      text-ink outline-none transition-colors placeholder:text-[#8c959f]
+      focus:border-accent focus:ring-2 focus:ring-[#0969da]/15 disabled:bg-[#f5f7fb];
+  }
+  .textarea {
+    @apply min-h-[88px] w-full resize-y rounded-lg border border-line bg-surface
+      px-3 py-2 text-[13px] text-ink outline-none transition-colors
+      placeholder:text-[#8c959f] focus:border-accent focus:ring-2 focus:ring-[#0969da]/15;
+  }
+  .label {
+    @apply mb-1.5 block text-[13px] font-semibold text-ink;
+  }
+  .hint {
+    @apply mt-1 text-xs leading-5 text-muted;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-surface shadow-panel;
+  }
+  .panel-header {
+    @apply flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4;
+  }
+  .page-title {
+    @apply break-words text-[22px] font-semibold tracking-tight sm:text-2xl text-ink;
+  }
+  .page-desc {
+    @apply mt-1 max-w-3xl text-[13px] leading-5 text-muted;
+  }
+  .section-title {
+    @apply text-[15px] font-semibold text-ink;
+  }
+  .data-table {
+    @apply w-full border-collapse text-left text-[13px];
+  }
+  .data-table thead th {
+    @apply h-10 whitespace-nowrap border-b border-line bg-[#f8fafe] px-4
+      text-xs font-semibold text-muted first:rounded-tl-lg last:rounded-tr-lg;
+  }
+  .data-table tbody td {
+    @apply h-12 border-b border-[#ecf0f5] px-4 py-2 align-middle text-ink;
+  }
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .data-table tbody tr:hover {
+    @apply bg-[#f5f7fb];
+  }
+  .mono {
+    @apply font-mono text-[12px] tracking-tight;
+  }
+  .kbd {
+    @apply rounded border border-line bg-[#f5f7fb] px-1.5 py-0.5 font-mono text-[11px] text-muted;
+  }
+  .tab {
+    @apply shrink-0 whitespace-nowrap inline-flex h-12 items-center border-b-2 border-transparent px-3
+      text-[13px] font-medium text-muted hover:text-ink;
+  }
+  .tab-active {
+    @apply border-accent text-accent;
+  }
+  .stat {
+    @apply rounded-xl border border-line bg-surface px-4 py-3;
+  }
+  .stat-label {
+    @apply text-xs font-medium text-muted;
+  }
+  .stat-value {
+    @apply mt-1 text-xl font-semibold tabular-nums text-ink;
+  }
+  .divider {
+    @apply border-t border-line;
+  }
+}
+
+@layer utilities {
+  .truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #d1d9e0 transparent;
+  }
+}
+
+:focus-visible { outline: 2px solid #5277ef; outline-offset: 3px; }
+body { font-variant-numeric: tabular-nums; }
+.data-table { white-space: nowrap; }
+.data-table td { white-space: normal; overflow-wrap: anywhere; }
+.data-table td .mono { white-space: nowrap; }
+.data-table tr:focus-within { background: #f7faff; }
+@media (max-width: 640px) {
+  .page-title { font-size: 20px; }
+  .panel-header { padding: 14px; }
+  .data-table th, .data-table td { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
