@@ -1,0 +1,175 @@
+name: rag-eval-p1
+
+services:
+  mysql:
+    image: mysql:8.0.40
+    env_file:
+      - ../.env
+    environment:
+      MYSQL_ROOT_PASSWORD: ${EVAL_MYSQL_ROOT_PASSWORD:?EVAL_MYSQL_ROOT_PASSWORD is required}
+      MYSQL_DATABASE: ${EVAL_MYSQL_DATABASE:?EVAL_MYSQL_DATABASE is required}
+      MYSQL_USER: ${EVAL_MYSQL_USER:?EVAL_MYSQL_USER is required}
+      MYSQL_PASSWORD: ${EVAL_MYSQL_PASSWORD:?EVAL_MYSQL_PASSWORD is required}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "MYSQL_PWD=$$EVAL_MYSQL_ROOT_PASSWORD mysqladmin ping -h 127.0.0.1 -u root --silent",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    env_file:
+      - ../.env
+    command:
+      [
+        "redis-server",
+        "--requirepass",
+        "${EVAL_REDIS_PASSWORD:?EVAL_REDIS_PASSWORD is required}",
+        "--appendonly",
+        "yes",
+      ]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "REDISCLI_AUTH=$$EVAL_REDIS_PASSWORD redis-cli ping | grep -q PONG",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-08-06T00-00-00Z
+    env_file:
+      - ../.env
+    environment:
+      MINIO_ROOT_USER: ${EVAL_S3_ACCESS_KEY:?EVAL_S3_ACCESS_KEY is required}
+      MINIO_ROOT_PASSWORD: ${EVAL_S3_SECRET_KEY:?EVAL_S3_SECRET_KEY is required}
+    command: ["server", "--console-address", ":9003", "/data"]
+    ports:
+      - "127.0.0.1:9002:9000"
+      - "127.0.0.1:9003:9003"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:9000/minio/health/live || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  eval-init:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    image: rag-eval-p1-api:local
+    env_file:
+      - ../.env
+    command: ["python", "/app/scripts/init_bucket.py"]
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: "no"
+
+  eval-api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    image: rag-eval-p1-api:local
+    env_file:
+      - ../.env
+    ports:
+      - "127.0.0.1:9333:9385"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      eval-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:9385/healthz', timeout=5)\"",
+        ]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+  eval-worker:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.worker
+    image: rag-eval-p1-worker:local
+    env_file:
+      - ../.env
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  eval-web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+      args:
+        VITE_API_BASE_URL: /api
+    image: rag-eval-p1-web:local
+    ports:
+      - "127.0.0.1:9334:80"
+    depends_on:
+      eval-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  eval-test:
+    profiles: ["test"]
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+      target: test
+    image: rag-eval-p1-test:local
+    env_file:
+      - ../.env
+    environment:
+      EVAL_ENV: test
+      EVAL_WORKBENCH_KEY: ""
+      EVAL_MYSQL_DATABASE: ${EVAL_TEST_MYSQL_DATABASE:-rag_eval_test}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      eval-init:
+        condition: service_completed_successfully
+    command: ["pytest", "-q", "-p", "no:cacheprovider"]
+
+volumes:
+  mysql_data:
+  redis_data:
+  minio_data:
+
+networks:
+  default:
+    name: rag-eval-p1-net

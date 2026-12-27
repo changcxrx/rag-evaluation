@@ -1,0 +1,39 @@
+FROM python:3.13-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONPATH=/app/src
+
+WORKDIR /app
+
+RUN groupadd --system eval \
+    && useradd --system --gid eval --no-create-home eval
+
+COPY requirements-api.lock /app/requirements-api.lock
+RUN pip install --no-cache-dir -r /app/requirements-api.lock
+
+COPY pyproject.toml /app/pyproject.toml
+COPY src /app/src
+COPY scripts /app/scripts
+COPY migrations /app/migrations
+
+USER eval
+EXPOSE 9385
+CMD ["python", "-m", "eval_api.main"]
+
+FROM base AS test
+
+USER root
+COPY requirements-dev.lock /app/requirements-dev.lock
+RUN pip install --no-cache-dir -r /app/requirements-dev.lock
+
+COPY pytest.ini /app/pytest.ini
+COPY tests /app/tests
+USER eval
+CMD ["pytest", "-q", "-p", "no:cacheprovider"]
+
+FROM base AS api
+
+CMD ["python", "-m", "eval_api.main"]
